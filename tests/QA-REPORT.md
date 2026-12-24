@@ -22,7 +22,7 @@ The original source was not available, so these fixes were made in the built fil
 |---|---|---|---|
 | Chromium 159, functions, receipts, order references and welcome screen | 111 | 0 | 0 |
 | Chromium 159, 30 devices, both orientations for touch devices | 132 | 0 | 0 |
-| Live site, https://tikoy-espasol.netlify.app, functions, receipts and welcome screen | 92 | 0 | 0 |
+| Live site, https://tikoy-espasol.netlify.app, same tests | 111 | 0 | 0 |
 | Firefox 162 | 12 | 0 | 0 |
 | WebKitGTK 2.52 (Safari's engine family) | 11 | 0 | 1 (its test driver cannot print) |
 
