@@ -29,5 +29,5 @@ const pick = (page, name) => page.getByRole('button', { name: new RegExp('^Add '
 const qty = async (page, name, n) => { const i = page.getByLabel('Quantity of ' + name); await i.fill(String(n)); await i.blur(); };
 const total = page => page.getByTestId('order-total');
 const review = page => page.locator('button:visible', { hasText: 'Review order' }).click();
-const save = async page => { await review(page); await page.getByRole('button', { name: 'Save order' }).click(); await expect(page.locator('dialog h2')).toHaveText(/Order TE-\d+ saved/); };
+const save = async page => { await review(page); await page.getByRole('button', { name: 'Save order' }).click(); await expect(page.locator('dialog h2')).toHaveText(/^Order [A-Z]{8} saved$/); };
 module.exports = { test, expect, open, readDb, writeDb, product, order, seed, nav, addProduct, pick, qty, total, review, save };

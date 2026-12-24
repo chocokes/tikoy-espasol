@@ -8,7 +8,7 @@ const D = [ // name, width, height, touch
   ['Desktop 1280x720', 1280, 720], ['Desktop 1366x768', 1366, 768], ['Desktop 1440x900', 1440, 900], ['Desktop 1600x900', 1600, 900], ['Desktop 1920x1080', 1920, 1080], ['Desktop 2560x1440', 2560, 1440], ['Desktop 4K', 3840, 2160],
 ];
 const products = [product('p1', 'Tikoy Original', 150), product('p2', 'Espasol', 100), product('p3', 'Tikoy Special', 200), product('p4', 'Extra Special Ube Halaya Tikoy with Langka and Macapuno', 99999.99)];
-const orders = [order(1, [['Tikoy Original', 150, 2]]), order(2, [['Espasol', 99999.99, 9999]], { customerName: 'Maria Concepcion Teresita Magdalena Villanueva-Evangelista', customerAddress: 'Unit 1204, 88 Maharlika Highway corner Quezon Avenue, Barangay Ibabang Dupay, Lucena City', createdAt: new Date().toISOString() })];
+const orders = [order(1, [['Tikoy Original', 150, 2]]), order(2, [['Espasol', 99999.99, 9999]], { customerName: 'Maria Concepcion Teresita Magdalena Villanueva-Evangelista', customerAddress: 'Unit 1204, 88 Maharlika Highway corner Quezon Avenue, Barangay Ibabang Dupay, Lucena City', createdAt: new Date().toISOString(), orderNumber: 'WMQWMGWO', previousReference: 'TE-00002' })];
 // Returns every visible layout fault on the current screen.
 const audit = (page, touch) => page.evaluate(touch => {
   const out = [], W = document.documentElement.clientWidth, top = document.querySelector('dialog[open]') || document.body; const id = e => `${e.tagName} "${(e.getAttribute('aria-label') || e.textContent || e.id).trim().slice(0, 30)}"`;
@@ -48,7 +48,7 @@ for (const [name, w, h, touch] of D) for (const land of touch ? [0, 1] : [0]) {
       await page.getByLabel(/Customer name/).fill('Ana'); await tap(page.getByRole('button', { name: /^Add Tikoy Original,/ })); await tap(page.getByRole('button', { name: /^Add Espasol,/ })); await tap(page.getByRole('button', { name: 'One more Espasol' })); await tap(page.getByRole('button', { name: 'Remove Tikoy Original' })); await expect(total(page)).toHaveText('₱200.00');
       await save(page); await tap(page.locator('dialog').getByRole('button', { name: 'New order' }));
       await page.getByLabel(/Customer name/).fill('Ben'); await page.getByLabel(/Customer address/).fill('Lucena'); await pick(page, 'Espasol'); await qty(page, 'Espasol', 5); await save(page); await page.locator('dialog').getByRole('button', { name: 'New order' }).click();
-      await nav(page, '/orders'); await page.getByLabel('Customer name or order number').fill('ben'); await expect(page.getByTestId('order-row')).toHaveCount(1); await tap(page.getByRole('button', { name: /Preview/ })); await expect(page.getByTestId('receipt-preview')).toContainText('₱500.00');
+      await nav(page, '/orders'); await page.getByLabel('Customer name or order reference').fill('ben'); await expect(page.getByTestId('order-row')).toHaveCount(1); await tap(page.getByRole('button', { name: /Preview/ })); await expect(page.getByTestId('receipt-preview')).toContainText('₱500.00');
       await tap(page.locator('dialog').getByRole('button', { name: 'Print Receipt' })); await expect.poll(() => page.evaluate(() => window.prints.length)).toBe(1);
     });
     if (touch) test('fields stay visible above an on-screen keyboard', async ({ page }) => {

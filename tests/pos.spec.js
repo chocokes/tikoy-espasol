@@ -84,7 +84,7 @@ test.describe('orders', () => {
   test('history: search, dates, open, status, delete', async ({ page }) => {
     await seed(page, [], [order(1, [['A', 10, 1]], { customerName: 'José Cruz', createdAt: '2026-12-01T02:00:00Z' }), order(2, [['B', 20, 1]], { createdAt: '2026-12-10T02:00:00Z' }), order(3, [['C', 30, 1]], { createdAt: '2026-12-20T02:00:00Z' })]);
     await nav(page, '/orders'); const rows = page.getByTestId('order-row'); await expect(rows).toHaveCount(3);
-    const s = page.getByLabel('Customer name or order number'); await s.fill('jose'); await expect(rows).toHaveCount(1); await s.fill('te-00003'); await expect(rows).toHaveCount(1); await s.fill('zzz'); await expect(page.getByText('No orders match')).toBeVisible(); await s.fill('');
+    const s = page.getByLabel('Customer name or order reference'); await s.fill('jose'); await expect(rows).toHaveCount(1); await s.fill('te-00003'); await expect(rows).toHaveCount(1); await s.fill('zzz'); await expect(page.getByText('No orders match')).toBeVisible(); await s.fill('');
     await page.getByLabel('From').fill('2026-12-05'); await page.getByLabel('To', { exact: true }).fill('2026-12-10'); await expect(rows).toHaveCount(1); await expect(rows).toContainText('TE-00002');
     await rows.getByRole('button', { name: /Preview/ }).click(); await page.getByLabel('Cancelled').click(); await expect(page.getByLabel('Cancelled')).toBeChecked(); await expect(page.getByTestId('receipt-preview')).toContainText('Order cancelled'); await page.getByRole('button', { name: 'Close' }).click();
     await rows.getByRole('button', { name: /^Delete/ }).click(); await page.getByRole('button', { name: 'Keep order' }).click(); await expect(rows).toHaveCount(1);
@@ -101,9 +101,9 @@ for (const [who, address] of [['without an address', ''], ['with an address', 'B
   test(`full cashier shift ${who}`, async ({ page }) => {
     await seed(page, three); await nav(page, '/new-order'); await page.getByLabel(/Customer name/).fill('Juan Dela Cruz'); if (address) await page.getByLabel(/Customer address/).fill(address);
     for (const [n, q] of [['Tikoy Original', 2], ['Espasol', 3], ['Tikoy Special', 1]]) { await pick(page, n); await qty(page, n, q); }
-    await expect(total(page)).toHaveText('₱800.00'); await save(page); await page.locator('dialog').getByRole('button', { name: 'Print Receipt' }).click(); await expect.poll(() => page.evaluate(() => window.prints)).toEqual(['Receipt TE-00001']);
+    await expect(total(page)).toHaveText('₱800.00'); await save(page); await page.locator('dialog').getByRole('button', { name: 'Print Receipt' }).click(); await expect.poll(() => page.evaluate(() => window.prints)).toEqual([expect.stringMatching(/^Receipt [A-Z]{8}$/)]);
     await page.getByRole('button', { name: 'New order' }).click(); await nav(page, '/'); await expect(page.locator('dl').first()).toContainText('₱800.00');
-    await nav(page, '/orders'); await page.getByLabel('Customer name or order number').fill('juan'); await page.getByRole('button', { name: /Preview/ }).click();
+    await nav(page, '/orders'); await page.getByLabel('Customer name or order reference').fill('juan'); await page.getByRole('button', { name: /Preview/ }).click();
     const r = page.getByTestId('receipt-preview'); await expect(r).toContainText('₱800.00'); address ? await expect(r).toContainText(address) : await expect(r).not.toContainText('Customer Address');
     await page.locator('dialog').getByRole('button', { name: 'Print Receipt' }).click(); await expect.poll(() => page.evaluate(() => window.prints.length)).toBe(2);
     await page.reload(); await expect(page.getByTestId('order-row')).toContainText('₱800.00');
@@ -131,7 +131,7 @@ test.describe('storage', () => {
     const input = p.getByLabel('Backup file'); await input.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('nope') }); await expect(p.getByText('isn’t a Tikoy Espasol backup')).toBeVisible();
     const bad = JSON.parse(require('fs').readFileSync(file)); bad.orders[0].totalCentavos = 1; await input.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bad)) }); await expect(p.getByText(/Nothing was restored/)).toBeVisible(); expect(await readDb(p, 'products')).toEqual([]);
     await input.setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: require('fs').readFileSync(file) }); await p.getByRole('button', { name: 'Restore backup' }).click(); await expect(p.getByText('3 products and 1 order restored.')).toBeVisible();
-    expect(await readDb(p, 'orders')).toEqual(await readDb(page, 'orders')); await expect(p.getByText('TE-00008')).toBeVisible(); await c.close();
+    expect(await readDb(p, 'orders')).toEqual(await readDb(page, 'orders')); await c.close();
   });
   test.describe(() => {
     test.use({ allowErrors: true });
@@ -153,7 +153,7 @@ test('performance: 5,000 orders and 200 products stay usable', async ({ page }) 
   const many = Array.from({ length: 5000 }, (_, i) => order(i + 1, [['A', 10, 1], ['B', 5.5, 2]], { createdAt: new Date(Date.UTC(2026, 0, 1) + i * 5e6).toISOString() }));
   await seed(page, Array.from({ length: 200 }, (_, i) => product('p' + i, 'Item ' + i, 10 + i)), many);
   const time = async f => { const t = Date.now(); await f(); return Date.now() - t; };
-  const ms = { reload: await time(async () => { await page.reload(); await page.locator('h1').waitFor(); }), newOrder: await time(async () => { await nav(page, '/new-order'); await page.getByRole('button', { name: /^Add Item 199,/ }).waitFor(); }), history: await time(async () => { await nav(page, '/orders'); await page.getByTestId('order-row').first().waitFor(); }), search: await time(async () => { await page.getByLabel('Customer name or order number').fill('TE-04999'); await expect(page.getByTestId('order-row')).toHaveCount(1); }), sales: await time(async () => { await nav(page, '/sales'); await page.locator('figure').waitFor(); }) };
+  const ms = { reload: await time(async () => { await page.reload(); await page.locator('h1').waitFor(); }), newOrder: await time(async () => { await nav(page, '/new-order'); await page.getByRole('button', { name: /^Add Item 199,/ }).waitFor(); }), history: await time(async () => { await nav(page, '/orders'); await page.getByTestId('order-row').first().waitFor(); }), search: await time(async () => { await page.getByLabel('Customer name or order reference').fill('TE-04999'); await expect(page.getByTestId('order-row')).toHaveCount(1); }), sales: await time(async () => { await nav(page, '/sales'); await page.locator('figure').waitFor(); }) };
   test.info().annotations.push({ type: 'ms', description: JSON.stringify(ms) }); for (const v of Object.values(ms)) expect(v).toBeLessThan(3000);
 });
 
