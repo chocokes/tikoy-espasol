@@ -1,0 +1,78 @@
+# Tikoy Espasol POS: QA and device report (24 December 2026)
+
+All results are from emulated screens and desktop browser engines. **No physical phone, tablet or printer was used.**
+
+## Bugs found and fixed
+
+| # | Severity | Bug | Cause | Fix |
+|---|---|---|---|---|
+| 1 | Critical | "Something went wrong" on every page change in current Chrome | `useEffect(() => window.scrollTo(0, 0), [pathname])` returns a value. `scrollTo` now returns a Promise, which React then calls as a cleanup function | `useEffect(() => { window.scrollTo(0, 0) }, [pathname])` |
+| 2 | High | One damaged saved order or draft locked the whole app | Stored records were used without checks | Damaged records are skipped, counted in a dashboard warning and never deleted. A damaged draft starts a new order |
+| 3 | Low | Settings showed the old "next order" number after a restore | Read only once | Read again when orders change |
+| 4 | Low | Price field hidden behind the keyboard on small phones held sideways | Fixed dialog header and footer | The whole dialog scrolls on very short screens |
+| 5 | Low | Date fields clipped at 320 px; app tiny on 4K at 100% scaling | Fixed sizes | Less padding; larger text from 2400 px wide |
+
+Added: bordered 4R receipt (0.35 mm black frame, 4 mm padding, dividers, boxed total), the same in preview and print.
+
+The original source was not available, so these fixes were made in the built files. **Apply them to the source before the next build, or that build will bring the bugs back.**
+
+## Test totals (final build)
+
+| Run | Passed | Failed | Not tested |
+|---|---|---|---|
+| Chromium 159, functions and receipts | 46 | 0 | 0 |
+| Chromium 159, 30 devices, both orientations for touch devices | 132 | 0 | 0 |
+| Firefox 162 | 12 | 0 | 0 |
+| WebKitGTK 2.52 (Safari's engine family) | 11 | 0 | 1 (its test driver cannot print) |
+
+## QA results
+
+| Category | Status | Findings |
+|---|---|---|
+| POS functions | Pass | Create, edit, remove, clear, validation, full cashier shift with and without address |
+| Product management | Pass | Add, edit, delete, refresh; negative, zero, blank, text and 3-decimal prices refused |
+| Automatic calculations | Pass | Case A 800.00, case B 550.00, case C; whole centavos, so no rounding errors. Zero quantity returns to the last valid one |
+| Receipt printing | Pass (PDF) | 1, 3, 10 and 40 products, long names and addresses. Physical printer NOT TESTED |
+| 4R paper layout | Pass (PDF) | 288 x 432 pt (4 x 6 in), frame unbroken, about 5 mm margins, no blank pages |
+| Optional address | Pass | Line appears only when given |
+| Date and time | Pass | Asia/Manila even on a device set to New York; old receipts keep their date |
+| Order history | Pass | Search, dates, status, delete, reprint; old prices unchanged |
+| Data persistence | Pass | Reopen, backup and restore, blocked storage, failed save, damaged data |
+| Light and dark mode | Pass | WCAG AA text contrast on every page |
+| Mobile, tablet, desktop | Pass (emulated) | See below |
+| Security | Pass | CSP active, markup shown as text, triple tap saves once, repeat order asks first |
+| Performance | Pass | 5,000 orders and 200 products: reload 0.4 s, each page about 0.1 s |
+| Netlify build | Not applicable | Already built; no build step. Assets, routing, headers and offline use pass locally |
+| Vitest / React Testing Library | NOT TESTED | They need the original source. Playwright covers the same areas |
+
+## Device results (Chromium emulation)
+
+| Category | Sizes | Responsive | Functional | Physical device |
+|---|---|---|---|---|
+| Small Android | 320x640, 360x640 | Pass | Pass | NOT TESTED |
+| Standard and large Android | 375x812, 393x873, 412x915, 430x932, 360x840 | Pass | Pass | NOT TESTED |
+| iPhone | SE 375x667, 390x844, 393x852, Pro Max 430x932 | Pass | Pass | NOT TESTED |
+| Android tablet | 600x960, 800x1280, 800x1340, 834x1194 | Pass | Pass | NOT TESTED |
+| iPad | 768x1024, 820x1180, 1024x1366 | Pass | Pass | NOT TESTED |
+| Laptop | 1366x768, 1280x800, 1512x982, 1536x864, 1920x1080 | Pass | Pass | NOT TESTED |
+| Desktop | 1280x720, 1366x768, 1440x900, 1600x900, 1920x1080, 2560x1440 | Pass | Pass | NOT TESTED |
+| 4K | 3840x2160 | Pass | Pass | NOT TESTED |
+
+Every phone and tablet was tested in portrait and landscape.
+
+## Browsers
+
+| Browser | Result |
+|---|---|
+| Chrome | Pass on Chromium 159 |
+| Edge, Samsung Internet | NOT TESTED themselves. Both are built on Chromium |
+| Firefox 162 | Pass, including a 4 x 6 in PDF |
+| Safari | NOT TESTED itself. WebKitGTK passes; printing and iOS are not covered |
+
+## Known limits
+
+- Paper size, margins and borderless options depend on the printer and phone. Print the test receipt from Settings first.
+- Totals near 1 billion pesos wrap inside the dashboard boxes.
+- Data lives in one browser on one device. Download backups often.
+
+Run again: `cd tests && npm install && npx playwright install chromium && npm test` (needs `pdfinfo`, `pdftotext` and `pdftoppm` from poppler-utils).

@@ -1,0 +1,7 @@
+{
+  "name": "tikoy-espasol-pos-tests",
+  "private": true,
+  "description": "End-to-end tests for the built app. Not needed to run or deploy it.",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "@playwright/test": "1.63.0" }
+}
