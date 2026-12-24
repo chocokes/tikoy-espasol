@@ -3,6 +3,8 @@ const { execFileSync } = require('child_process'); const fs = require('fs');
 const { test, expect, order, seed } = require('./helpers');
 const lines = n => Array.from({ length: n }, (_, i) => ['Tikoy ' + (i + 1), 10.25 + i, i + 1]);
 const cases = {
+  'large total and centavos': [order(9, [['Tikoy Original', 99999.99, 9999], ['Espasol', 10.05, 7], ['Tikoy Special', 0.25, 3]], { customerAddress: '12 Rizal St, Lucena City' }), 1],
+  'ten products, long name and address': [order(10, lines(10), { customerName: 'Maria Concepcion Teresita Magdalena Dela Cruz-Villanueva', customerAddress: ('Unit 1204 Tower B, 88 Maharlika Highway corner Quezon Avenue, Barangay Ibabang Dupay, '.repeat(3)).slice(0, 200).trim() }), 1],
   'one product': [order(1, lines(1)), 1], 'three products': [order(2, [['Tikoy Original', 150, 2], ['Espasol', 100, 3], ['Tikoy Special', 200, 1]]), 1], 'ten products': [order(3, lines(10)), 1],
   'long product names': [order(4, [['Tikoy Special with Ube Halaya, Langka and Toasted Coconut XL', 1234.5, 12], ['W'.repeat(60), 99999.99, 9999]]), 1],
   'long customer name': [order(5, lines(3), { customerName: 'Maria Concepcion Teresita Magdalena Dela Cruz-Villanueva y Evangelista-Santos III' .slice(0, 80) }), 1],
@@ -20,7 +22,9 @@ for (const theme of ['light', 'dark']) for (const [name, [o, pages]] of Object.e
     const peso = c => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2 });
     for (const s of ['Tikoy Espasol', 'Order Receipt', o.orderNumber, 'December 20, 2026', '2:05 PM', 'TOTAL:', peso(o.totalCentavos)]) has(s);
     for (const l of o.lines) { has(peso(l.priceCentavos)); has(peso(l.costCentavos)); has(l.quantity.toLocaleString('en-US')); } if (o.lines.length < 11 && !name.includes('long product')) for (const l of o.lines) for (const w of l.name.split(' ')) has(w);
-    if (!name.includes('long customer')) has(o.customerName); expect(flat.includes('ADDRESS:')).toBe(o.customerAddress !== ''); expect(flat).not.toMatch(/DASHBOARD|ORDERHISTORY|SETTINGS|PREVIEW/);
+    if (!name.includes('long customer')) has(o.customerName); expect(flat.includes('CUSTOMERADDRESS:')).toBe(o.customerAddress !== ''); if (o.customerAddress && o.customerAddress.length < 60) has(o.customerAddress);
+    for (const s of ['Sweet Traditions. Made with Love.', 'FB: Tikoy Espasol', 'Contact: 0916 676 0375', 'Address: Silangan Lazaan, Nagcarlan, Laguna', 'Thank you for your order!']) has(s);
+    const logos = execFileSync('pdfimages', ['-list', f]).toString().split('\n').map(l => l.trim().split(/\s+/)).filter(l => l[2] === 'image'); expect(logos).toHaveLength(1); expect(logos[0][0]).toBe('1'); expect(logos[0][3]).toBe(logos[0][4]); expect(Math.abs(logos[0][12] / logos[0][13] - 1)).toBeLessThan(0.02); expect(+logos[0][12]).toBeGreaterThan(300); // one logo, not stretched, sharp expect(flat).not.toMatch(/DASHBOARD|ORDERHISTORY|SETTINGS|PREVIEW/);
     for (const p of text.split('\f').slice(0, n)) expect(p.trim()).not.toBe('');
     // The black frame: unbroken on all four sides of every sheet, with even margins.
     for (let i = 1; i <= n; i++) { const img = execFileSync('pdftoppm', ['-r', '254', '-gray', '-f', i, '-l', i, f], { maxBuffer: 1e8 }); const head = /^P5\s(\d+)\s(\d+)\s255\s/.exec(img.subarray(0, 40).toString('latin1')), W = +head[1], H = +head[2], px = img.subarray(head[0].length); const dark = (x, y) => px[y * W + x] < 110;
@@ -65,3 +69,25 @@ for (const [name, paper] of [['A4', { format: 'A4' }], ['Letter', { format: 'Let
   expect(execFileSync('pdfinfo', [f]).toString()).toMatch(/Pages:\s+1\b/); const img = execFileSync('pdftoppm', ['-r', '254', '-gray', f], { maxBuffer: 1e9, stdio: ['ignore', 'pipe', 'ignore'] }), head = /^P5\s(\d+)\s(\d+)\s255\s/.exec(img.subarray(0, 40).toString('latin1')), W = +head[1], H = +head[2], px = img.subarray(head[0].length); let l = W, r = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[y * W + x] < 110) { if (x < l) l = x; if (x > r) r = x; } expect(Math.abs((r - l + 1) / 10 - 96.6)).toBeLessThan(0.5);
 });
 test('settings explain what to do when the printer lacks the size', async ({ page }) => { await seed(page); await page.goto('/settings'); const d = page.locator('.paper-help'); await expect(d.locator('dl')).toBeHidden(); await d.locator('summary').click(); for (const t of ['A6', '10.5 cm', '14.85 cm', 'Manage Custom Sizes']) await expect(d).toContainText(t); });
+test('logo: in place at the moment of printing, whole, centred and never stretched', async ({ page }) => {
+  for (const n of [1, 10, 17]) {
+    await seed(page, [], [order(1, lines(n).map(([a, b]) => [a, b, 1]))]); await page.goto('/orders');
+    const r = await page.getByRole('button', { name: /^Print/ }).last().evaluate(e => new Promise(done => { window.print = () => { const i = document.querySelector('#print-root .receipt-logo'); done({ ready: i.complete && i.naturalWidth, src: i.getAttribute('src'), sheets: document.querySelectorAll('#print-root .receipt').length }); }; e.click(); }));
+    expect(r.ready).toBe(720); expect(r.src).toMatch(/^\/assets\/receipt-logo-/); expect(r.sheets).toBe(1);
+    await page.emulateMedia({ media: 'print' }); const g = await page.evaluate(() => { const i = document.querySelector('#print-root .receipt-logo').getBoundingClientRect(), f = document.querySelector('#print-root .receipt').getBoundingClientRect(), b = document.querySelector('#print-root .receipt-brand').getBoundingClientRect(); return { w: i.width / 96 * 25.4, ratio: i.width / i.height, off: i.left + i.width / 2 - f.left - f.width / 2, over: i.bottom - b.top }; }); await page.emulateMedia({ media: null });
+    expect(g.w).toBeGreaterThan(17.5); expect(Math.abs(g.ratio - 1)).toBeLessThan(0.005); expect(Math.abs(g.off)).toBeLessThan(0.6); expect(g.over).toBeLessThanOrEqual(0);
+  }
+});
+test('no text on any receipt is smaller than 7 pt', async ({ page }) => {
+  for (const n of [1, 10, 17, 40]) { await seed(page, [], [order(1, lines(n))]); await page.goto('/orders'); await page.getByRole('button', { name: /^Print/ }).last().click(); await expect.poll(() => page.evaluate(() => window.prints.length)).toBe(1);
+    expect(await page.evaluate(() => Math.min(...[...document.querySelectorAll('#print-root .receipt *')].filter(e => [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())).map(e => parseFloat(getComputedStyle(e).fontSize) * 0.75)))).toBeGreaterThan(6.99); }
+});
+test('the logo file is saved in the project with a clear background', async ({ request }) => { const r = await request.get('/public/images/tikoy-espasol-logo.png'); expect(r.headers()['content-type']).toContain('image/png'); const b = await r.body(); expect([b.readUInt32BE(16), b.readUInt32BE(20), b[25]]).toEqual([1254, 1254, 6]); });
+test('receipts print with the logo while offline', async ({ page, context }) => {
+  await seed(page, [], [order(1, lines(3))]); await page.goto('/orders'); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(async () => { for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).some(r => /receipt-logo/.test(r.url))) return true; return false; }); await page.reload(); await context.setOffline(true); await page.reload();
+  const r = await page.getByRole('button', { name: /^Print/ }).last().evaluate(e => new Promise(done => { window.print = () => done(document.querySelector('#print-root .receipt-logo').naturalWidth); e.click(); })); expect(r).toBe(720); await context.setOffline(false);
+});
+test.describe(() => {
+  test.use({ allowErrors: true, serviceWorkers: 'block' });
+  test('logo missing: the receipt still prints, with no broken picture', async ({ page }) => { await page.route('**/receipt-logo-*', r => r.abort()); await seed(page, [], [order(1, lines(3))]); await page.goto('/orders'); await page.getByRole('button', { name: /^Print/ }).last().click(); await expect.poll(() => page.evaluate(() => window.prints.length)).toBe(1); await expect(page.locator('#print-root .receipt-logo')).toHaveCSS('visibility', 'hidden'); await expect(page.locator('#print-root .receipt-total')).toContainText('TOTAL:'); });
+});

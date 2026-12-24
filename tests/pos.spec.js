@@ -67,7 +67,7 @@ test.describe('orders', () => {
     await review(page); await expect(page.getByText('Enter the customer’s name.').first()).toBeVisible();
     await page.getByLabel(/Customer name/).fill('Ana'); await review(page); await expect(page.getByText('Add at least one item to the order.').first()).toBeVisible();
     await pick(page, 'Espasol'); await pick(page, 'Tikoy Special'); await page.getByRole('button', { name: 'Remove Espasol' }).click(); await expect(total(page)).toHaveText('₱200.00');
-    await save(page); await expect(page.getByTestId('receipt-preview')).not.toContainText('Address'); await page.getByRole('button', { name: 'New order' }).click();
+    await save(page); await expect(page.getByTestId('receipt-preview')).not.toContainText('Customer Address'); await page.getByRole('button', { name: 'New order' }).click();
     await page.getByLabel(/Customer name/).fill('Ben'); await page.getByLabel(/Customer address/).fill('12 Rizal St, Lucena'); await pick(page, 'Espasol'); await save(page);
     await expect(page.getByTestId('receipt-preview')).toContainText('12 Rizal St, Lucena'); await page.getByRole('button', { name: 'New order' }).click();
     const o = await readDb(page, 'orders'); expect(o.map(x => [x.customerName, x.customerAddress]).sort()).toEqual([['Ana', ''], ['Ben', '12 Rizal St, Lucena']]);
@@ -104,7 +104,7 @@ for (const [who, address] of [['without an address', ''], ['with an address', 'B
     await expect(total(page)).toHaveText('₱800.00'); await save(page); await page.locator('dialog').getByRole('button', { name: 'Print Receipt' }).click(); await expect.poll(() => page.evaluate(() => window.prints)).toEqual(['Receipt TE-00001']);
     await page.getByRole('button', { name: 'New order' }).click(); await nav(page, '/'); await expect(page.locator('dl').first()).toContainText('₱800.00');
     await nav(page, '/orders'); await page.getByLabel('Customer name or order number').fill('juan'); await page.getByRole('button', { name: /Preview/ }).click();
-    const r = page.getByTestId('receipt-preview'); await expect(r).toContainText('₱800.00'); address ? await expect(r).toContainText(address) : await expect(r).not.toContainText('Address');
+    const r = page.getByTestId('receipt-preview'); await expect(r).toContainText('₱800.00'); address ? await expect(r).toContainText(address) : await expect(r).not.toContainText('Customer Address');
     await page.locator('dialog').getByRole('button', { name: 'Print Receipt' }).click(); await expect.poll(() => page.evaluate(() => window.prints.length)).toBe(2);
     await page.reload(); await expect(page.getByTestId('order-row')).toContainText('₱800.00');
   });
