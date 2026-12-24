@@ -5,7 +5,9 @@ const test = base.extend({
   page: async ({ page, allowErrors }, use) => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+    // Live only: Netlify's free plan injects a badge script, and the app's CSP blocks its inline part; it also cannot load offline.
+    const badge = m => process.env.BASE_URL && (m.text().startsWith('Executing inline script violates') || m.location().url.includes('/.netlify/scripts/hud'));
+    page.on('console', m => m.type() === 'error' && !badge(m) && errors.push(m.text()));
     await page.addInitScript(() => { window.prints = []; window.print = () => window.prints.push(document.title); });
     await use(page);
     if (!allowErrors) expect(errors).toEqual([]);

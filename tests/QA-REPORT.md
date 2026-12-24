@@ -22,6 +22,7 @@ The original source was not available, so these fixes were made in the built fil
 |---|---|---|---|
 | Chromium 159, functions and receipts | 46 | 0 | 0 |
 | Chromium 159, 30 devices, both orientations for touch devices | 132 | 0 | 0 |
+| Live site, https://tikoy-espasol.netlify.app, functions and receipts | 46 | 0 | 0 |
 | Firefox 162 | 12 | 0 | 0 |
 | WebKitGTK 2.52 (Safari's engine family) | 11 | 0 | 1 (its test driver cannot print) |
 
@@ -42,7 +43,7 @@ The original source was not available, so these fixes were made in the built fil
 | Mobile, tablet, desktop | Pass (emulated) | See below |
 | Security | Pass | CSP active, markup shown as text, triple tap saves once, repeat order asks first |
 | Performance | Pass | 5,000 orders and 200 products: reload 0.4 s, each page about 0.1 s |
-| Netlify build | Not applicable | Already built; no build step. Assets, routing, headers and offline use pass locally |
+| Netlify deploy | Pass | No build step. HTTPS, routing, assets, headers, install files and offline use pass on the live site |
 | Vitest / React Testing Library | NOT TESTED | They need the original source. Playwright covers the same areas |
 
 ## Device results (Chromium emulation)
@@ -73,6 +74,7 @@ Every phone and tablet was tested in portrait and landscape.
 
 - Paper size, margins and borderless options depend on the printer and phone. Print the test receipt from Settings first.
 - Totals near 1 billion pesos wrap inside the dashboard boxes.
+- Netlify's free plan adds a badge script to the live page. The app's security policy blocks part of it, which logs a harmless console message.
 - Data lives in one browser on one device. Download backups often.
 
 Run again: `cd tests && npm install && npx playwright install chromium && npm test` (needs `pdfinfo`, `pdftotext` and `pdftoppm` from poppler-utils).
