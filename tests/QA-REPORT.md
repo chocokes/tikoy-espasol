@@ -12,7 +12,7 @@ All results are from emulated screens and desktop browser engines. **No physical
 | 4 | Low | Price field hidden behind the keyboard on small phones held sideways | Fixed dialog header and footer | The whole dialog scrolls on very short screens |
 | 5 | Low | Date fields clipped at 320 px; app tiny on 4K at 100% scaling | Fixed sizes | Less padding; larger text from 2400 px wide |
 
-Added: bordered 4R receipt (0.35 mm black frame, 4 mm padding, dividers, boxed total), the same in preview and print.
+Added: bordered receipt on 1/4 A4 paper, 105 x 148.5 mm portrait, 4 mm margins (0.35 mm black frame, 4 mm padding, dividers, boxed total), the same in preview and print.
 
 The original source was not available, so these fixes were made in the built files. **Apply them to the source before the next build, or that build will bring the bugs back.**
 
@@ -20,7 +20,7 @@ The original source was not available, so these fixes were made in the built fil
 
 | Run | Passed | Failed | Not tested |
 |---|---|---|---|
-| Chromium 159, functions and receipts | 46 | 0 | 0 |
+| Chromium 159, functions and receipts | 57 | 0 | 0 |
 | Chromium 159, 30 devices, both orientations for touch devices | 132 | 0 | 0 |
 | Live site, https://tikoy-espasol.netlify.app, functions and receipts | 46 | 0 | 0 |
 | Firefox 162 | 12 | 0 | 0 |
@@ -34,7 +34,9 @@ The original source was not available, so these fixes were made in the built fil
 | Product management | Pass | Add, edit, delete, refresh; negative, zero, blank, text and 3-decimal prices refused |
 | Automatic calculations | Pass | Case A 800.00, case B 550.00, case C; whole centavos, so no rounding errors. Zero quantity returns to the last valid one |
 | Receipt printing | Pass (PDF) | 1, 3, 10 and 40 products, long names and addresses. Physical printer NOT TESTED |
-| 4R paper layout | Pass (PDF) | 288 x 432 pt (4 x 6 in), frame unbroken, about 5 mm margins, no blank pages |
+| 1/4 A4 paper layout | Pass (PDF) | Style asks for exactly 105 x 148.5 mm; Chromium's PDF rounds it to 105.2 x 148.5 mm. Frame equally thick on all four sides, no blank pages. About 24 one-line items fit on one sheet, then it continues on the next |
+| Other paper in the printer | Pass (PDF) | A6 fits. On A4 or Letter the receipt stays full size on one page |
+| Print Receipt | Pass | Print window opens in about 0.1 s with only the receipt in it. A reprint weeks later is identical, date and time included |
 | Optional address | Pass | Line appears only when given |
 | Date and time | Pass | Asia/Manila even on a device set to New York; old receipts keep their date |
 | Order history | Pass | Search, dates, status, delete, reprint; old prices unchanged |
@@ -67,7 +69,7 @@ Every phone and tablet was tested in portrait and landscape.
 |---|---|
 | Chrome | Pass on Chromium 159 |
 | Edge, Samsung Internet | NOT TESTED themselves. Both are built on Chromium |
-| Firefox 162 | Pass, including a 4 x 6 in PDF |
+| Firefox 162 | Pass, including a 105 x 148.5 mm PDF |
 | Safari | NOT TESTED itself. WebKitGTK passes; printing and iOS are not covered |
 
 ## Welcome screen (added 24 December 2026)
