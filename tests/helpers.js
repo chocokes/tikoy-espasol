@@ -2,13 +2,15 @@ const { test: base, expect } = require('@playwright/test');
 // Every test fails on an uncaught error, a console error or the crash screen.
 const test = base.extend({
   allowErrors: [false, { option: true }],
-  page: async ({ page, allowErrors }, use) => {
+  firstLaunch: [false, { option: true }], // true shows the 10-second welcome screen
+  page: async ({ page, allowErrors, firstLaunch }, use) => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     // Live only: Netlify's free plan injects a badge script, and the app's CSP blocks its inline part; it also cannot load offline.
     const badge = m => process.env.BASE_URL && (m.text().startsWith('Executing inline script violates') || m.location().url.includes('/.netlify/scripts/hud'));
     page.on('console', m => m.type() === 'error' && !badge(m) && errors.push(m.text()));
     await page.addInitScript(() => { window.prints = []; window.print = () => window.prints.push(document.title); });
+    if (!firstLaunch) await page.addInitScript(() => { try { localStorage.setItem('tikoyEspasol_introSeen_v1', 'test'); } catch {} });
     await use(page);
     if (!allowErrors) expect(errors).toEqual([]);
     if (!page.isClosed()) await expect(page.getByText('Something went wrong')).toHaveCount(0);

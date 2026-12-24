@@ -122,12 +122,12 @@ test.describe('Philippine time, on a device set to New York time', () => {
 test.describe('storage', () => {
   test('closing and reopening keeps data and theme', async ({ page, context }) => {
     await seed(page, three, [order(1, [['A', 10, 1]])]); await page.getByRole('button', { name: 'Switch to dark mode' }).locator('visible=true').click(); await page.close();
-    const p = await context.newPage(); await open(p); await expect(p.locator('html')).toHaveAttribute('data-theme', 'dark'); await expect(p.locator('main')).toContainText('3 products'); await expect(p.locator('main')).toContainText('1 saved order');
+    const p = await context.newPage(); await open(p); await expect(p.locator('.intro')).toHaveCount(0); await expect(p.locator('html')).toHaveAttribute('data-theme', 'dark'); await expect(p.locator('main')).toContainText('3 products'); await expect(p.locator('main')).toContainText('1 saved order');
   });
   test('backup and restore round trip; bad files refused', async ({ page, browser }) => {
     await seed(page, three, [order(7, [['A', 10.5, 2]])]); await open(page, '/settings');
     const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download backup' }).click()]); const file = await d.path();
-    const c = await browser.newContext(); const p = await c.newPage(); await p.goto(new URL('/settings', page.url()).href);
+    const c = await browser.newContext(); await c.addInitScript(() => localStorage.setItem('tikoyEspasol_introSeen_v1', 'test')); const p = await c.newPage(); await p.goto(new URL('/settings', page.url()).href);
     const input = p.getByLabel('Backup file'); await input.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('nope') }); await expect(p.getByText('isn’t a Tikoy Espasol backup')).toBeVisible();
     const bad = JSON.parse(require('fs').readFileSync(file)); bad.orders[0].totalCentavos = 1; await input.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bad)) }); await expect(p.getByText(/Nothing was restored/)).toBeVisible(); expect(await readDb(p, 'products')).toEqual([]);
     await input.setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: require('fs').readFileSync(file) }); await p.getByRole('button', { name: 'Restore backup' }).click(); await expect(p.getByText('3 products and 1 order restored.')).toBeVisible();

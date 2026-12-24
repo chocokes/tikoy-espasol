@@ -70,6 +70,24 @@ Every phone and tablet was tested in portrait and landscape.
 | Firefox 162 | Pass, including a 4 x 6 in PDF |
 | Safari | NOT TESTED itself. WebKitGTK passes; printing and iOS are not covered |
 
+## Welcome screen (added 24 December 2026)
+
+Shown once per browser, for 10 seconds, then the dashboard. Remembered in `localStorage` as `tikoyEspasol_introSeen_v1`; change `v1` in both the app bundle and `theme-init.js` to show it again.
+
+| Test | Status | Findings |
+|---|---|---|
+| 1. First visit | Pass | 10.03 s on screen, 0.7 s fade, then the dashboard with no click |
+| 2. Refresh in normal use | Pass | Every page stays where it was; data kept |
+| 3. Close and reopen the browser | Pass | Straight to the dashboard |
+| 4. Refresh during the welcome screen | Pass | Straight to the dashboard |
+| 5. Mobile and desktop | Pass (emulated) | 25 screen sizes: whole picture, right proportions, nothing cut off |
+| 6. Netlify | Pass | Same tests on the live site |
+| Storage blocked or full | Pass | Skips the welcome screen, no crash |
+| Picture cannot load | Pass | Name and welcome message shown as text |
+| Firefox 162, WebKitGTK 2.52 | Pass | First launch and refresh. WebKitGTK uses the WebP copy |
+
+The artwork is shown at full resolution, compressed from about 2.4 MB to about 0.4 MB.
+
 ## Known limits
 
 - Paper size, margins and borderless options depend on the printer and phone. Print the test receipt from Settings first.
