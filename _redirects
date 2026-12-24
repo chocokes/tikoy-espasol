@@ -1,0 +1,3 @@
+# Same rule as netlify.toml. Kept here so that it also works when the dist
+# folder is uploaded by hand, because netlify.toml is not part of dist.
+/*  /index.html  200
